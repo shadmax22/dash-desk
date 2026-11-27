@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>LiteMeet — Transparent Desktop Annotation Overlay</title>
+    <link rel="stylesheet" href="/src/styles/overlay.css" />
+  </head>
+  <body>
+    <!-- Fullscreen Transparent Drawing Canvas -->
+    <canvas id="desktop-overlay-canvas"></canvas>
+
+    <!-- Compact Floating Pill Control Bar (Always interactive even when canvas is click-through) -->
+    <div id="overlay-floating-pill" class="overlay-pill">
+      <div class="pill-drag-handle" title="Drag Toolbar">⠿</div>
+      <span class="pill-badge" id="overlay-mode-badge">👆 Click-Through Mode</span>
+
+      <button id="btn-overlay-toggle-draw" class="pill-btn" title="Switch between Desktop Click-Through and Pen Drawing (Cmd/Ctrl+Shift+D)">
+        ✏️ Enable Pen
+      </button>
+
+      <div id="overlay-draw-controls" class="pill-draw-tools">
+        <button class="pill-tool active" data-tool="pen" title="Pen">🖊️</button>
+        <button class="pill-tool" data-tool="highlighter" title="Highlighter">🖍️</button>
+        <button class="pill-tool" data-tool="eraser" title="Eraser">🧹</button>
+
+        <div class="pill-colors">
+          <button class="pill-swatch active" data-color="#FF3B30" style="background: #FF3B30"></button>
+          <button class="pill-swatch" data-color="#FFCC00" style="background: #FFCC00"></button>
+          <button class="pill-swatch" data-color="#34C759" style="background: #34C759"></button>
+          <button class="pill-swatch" data-color="#00C7BE" style="background: #00C7BE"></button>
+        </div>
+
+        <button id="btn-overlay-clear" class="pill-btn danger" title="Clear All Ink">🗑️</button>
+      </div>
+    </div>
+
+    <script type="module" src="/src/overlay/overlayApp.js"></script>
+  </body>
+</html>

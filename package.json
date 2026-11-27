@@ -1,0 +1,17 @@
+{
+  "name": "lite-meet-p2p",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Ultra-lightweight 1-on-1 P2P Desktop Meeting & Screen Annotation System (Tauri v2 + WebRTC)",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0 --port 5173",
+    "build": "vite build",
+    "preview": "vite preview --host 0.0.0.0 --port 5173",
+    "tauri": "tauri"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.0.0",
+    "vite": "^5.4.11"
+  }
+}

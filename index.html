@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>LiteMeet P2P — 1-on-1 Direct Meeting & Screen Annotation</title>
+    <link rel="stylesheet" href="/src/styles/main.css" />
+  </head>
+  <body>
+    <div id="app">
+      <!-- Top Application Header Bar -->
+      <header class="app-header">
+        <div class="brand">
+          <div class="brand-logo">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14v-4z" />
+              <rect x="3" y="6" width="12" height="12" rx="2" ry="2" />
+            </svg>
+          </div>
+          <div>
+            <span class="brand-title">LiteMeet P2P</span>
+            <span class="brand-badge">STUN Direct • Ultra-Light</span>
+          </div>
+        </div>
+
+        <div class="header-status">
+          <div id="join-guard-indicator" class="status-pill status-active">
+            <span class="status-dot"></span>
+            <span id="join-guard-text">Join Screen Active (Ready to Receive)</span>
+          </div>
+          <div id="stun-status-badge" class="stun-badge" title="Google Public STUN Server Status">
+            STUN: Discovering...
+          </div>
+        </div>
+      </header>
+
+      <!-- SCREEN 1: JOIN / INVITE MEETING SCREEN -->
+      <main id="screen-join" class="screen-container">
+        <div class="join-layout">
+          <!-- Left Column: Local Camera/Mic Preview & Mode Switcher -->
+          <section class="preview-card glass-panel">
+            <div class="preview-header">
+              <h2>Hardware Preview</h2>
+              <span id="media-perm-badge" class="badge-subtle">Initializing Camera & Mic...</span>
+            </div>
+
+            <div class="preview-video-wrapper">
+              <video id="join-preview-video" autoplay playsinline muted></video>
+              <div id="join-video-off-placeholder" class="video-placeholder hidden">
+                <div class="avatar-circle">YOU</div>
+                <p>Camera Off</p>
+              </div>
+
+              <!-- Audio Level Meter -->
+              <div class="preview-audio-meter" title="Microphone Input Level">
+                <span class="mic-icon">🎙️</span>
+                <div class="meter-track">
+                  <div id="join-mic-bar" class="meter-fill"></div>
+                </div>
+              </div>
+
+              <!-- Quick Hardware Toggles on Preview -->
+              <div class="preview-controls">
+                <button id="btn-preview-mic" class="icon-btn active" title="Toggle Microphone">
+                  <span id="icon-preview-mic">🎙️ Mic On</span>
+                </button>
+                <button id="btn-preview-cam" class="icon-btn active" title="Toggle Camera">
+                  <span id="icon-preview-cam">📹 Cam On</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="user-profile-row">
+              <label for="input-display-name">Your Display Name</label>
+              <input
+                type="text"
+                id="input-display-name"
+                class="text-input"
+                placeholder="e.g. Alex (Mac)"
+                value="Mac User"
+              />
+            </div>
+          </section>
+
+          <!-- Right Column: Join Screen (Wait for Peer) vs Invite Screen (Connect to Peer) -->
+          <section class="connection-card glass-panel">
+            <!-- Mode Tabs -->
+            <div class="mode-tabs" role="tablist">
+              <button id="tab-btn-receive" class="mode-tab active" role="tab">
+                <span class="tab-dot green"></span>
+                1. Join Screen (Share My Fields)
+              </button>
+              <button id="tab-btn-connect" class="mode-tab" role="tab">
+                <span class="tab-dot blue"></span>
+                2. Invite / Connect to Peer
+              </button>
+            </div>
+
+            <!-- TAB 1: JOIN SCREEN (WAITING MODE - REQUIRED FOR INCOMING CONNECTIONS) -->
+            <div id="panel-receive" class="tab-panel">
+              <div class="guard-notice-banner" id="receive-guard-banner">
+                <div class="guard-icon">🛡️</div>
+                <div>
+                  <strong>Join Screen Listener is OPEN</strong>
+                  <p>
+                    Keep this tab open so the other person can connect to you. If you leave this screen or pause the
+                    listener, incoming connections will be blocked.
+                  </p>
+                </div>
+                <button id="btn-toggle-listener" class="btn-small btn-outline">Pause Listener</button>
+              </div>
+
+              <div class="credentials-grid">
+                <div class="cred-box">
+                  <span class="cred-label">Your Local / LAN IP</span>
+                  <div class="cred-value-row">
+                    <code id="my-lan-ip">Detecting...</code>
+                    <button class="copy-btn" data-copy-target="my-lan-ip" title="Copy IP">Copy</button>
+                  </div>
+                </div>
+
+                <div class="cred-box">
+                  <span class="cred-label">Listening Port</span>
+                  <div class="cred-value-row">
+                    <code id="my-port">5173</code>
+                    <button class="copy-btn" data-copy-target="my-port" title="Copy Port">Copy</button>
+                  </div>
+                </div>
+
+                <div class="cred-box">
+                  <span class="cred-label">Public IP (via Google STUN)</span>
+                  <div class="cred-value-row">
+                    <code id="my-public-ip">Gathering STUN...</code>
+                    <button class="copy-btn" data-copy-target="my-public-ip" title="Copy Public IP">Copy</button>
+                  </div>
+                </div>
+
+                <div class="cred-box highlight-box">
+                  <span class="cred-label">Session Key (Required to Join)</span>
+                  <div class="cred-value-row">
+                    <code id="my-session-key" class="session-code">---</code>
+                    <button class="copy-btn" data-copy-target="my-session-key" title="Copy Session Key">Copy</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="quick-share-row">
+                <button id="btn-copy-all-creds" class="btn-secondary full-width">
+                  📋 Copy All Connection Fields (IP + Port + Session Key)
+                </button>
+                <button id="btn-regenerate-key" class="btn-ghost" title="Generate a fresh Session Key">
+                  🔄 New Key
+                </button>
+              </div>
+
+              <!-- Cross-Network Serverless Manual SDP Code Fallback (For Strict Router NATs) -->
+              <details class="nat-fallback-accordion">
+                <summary>🌐 Different Network / Strict Router Firewall? Use Serverless SDP Token</summary>
+                <div class="nat-fallback-body">
+                  <p class="small-muted">
+                    If your ISP router blocks incoming ports without port-forwarding, paste the caller's Offer Token
+                    below to generate an Answer Token directly via Google STUN:
+                  </p>
+                  <div class="fallback-step">
+                    <input
+                      type="text"
+                      id="input-remote-offer-token"
+                      class="text-input mono-input"
+                      placeholder="1. Paste Peer's Offer Token here..."
+                    />
+                    <button id="btn-accept-offer-token" class="btn-primary btn-small">Generate Answer</button>
+                  </div>
+                  <div id="answer-token-result" class="fallback-step hidden">
+                    <input type="text" id="output-answer-token" class="text-input mono-input" readonly />
+                    <button id="btn-copy-answer-token" class="btn-secondary btn-small">Copy Answer Token</button>
+                  </div>
+                </div>
+              </details>
+            </div>
+
+            <!-- TAB 2: INVITE / CONNECT TO PEER -->
+            <div id="panel-connect" class="tab-panel hidden">
+              <div class="connect-instructions">
+                <p>
+                  Ask the other user to stay on their <strong>Join Screen (Tab 1)</strong> and enter their connection
+                  fields below:
+                </p>
+              </div>
+
+              <form id="form-connect-peer" class="connect-form">
+                <div class="form-row-split">
+                  <div class="form-group">
+                    <label for="input-target-ip">Peer IP Address *</label>
+                    <input
+                      type="text"
+                      id="input-target-ip"
+                      class="text-input mono-input"
+                      placeholder="e.g. 192.168.1.4 or 127.0.0.1"
+                      required
+                    />
+                  </div>
+                  <div class="form-group port-group">
+                    <label for="input-target-port">Port *</label>
+                    <input
+                      type="number"
+                      id="input-target-port"
+                      class="text-input mono-input"
+                      placeholder="5173"
+                      value="5173"
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label for="input-target-key">Peer Session Key *</label>
+                  <input
+                    type="text"
+                    id="input-target-key"
+                    class="text-input mono-input key-input"
+                    placeholder="e.g. K9X-42M"
+                    required
+                  />
+                </div>
+
+                <div class="paste-helper-row">
+                  <button type="button" id="btn-paste-bundle" class="btn-ghost btn-small">
+                    📥 Paste Copied Connection Bundle
+                  </button>
+                  <button type="button" id="btn-open-test-window" class="btn-ghost btn-small" title="Opens a second Peer window to test 1-on-1 right now">
+                    🧪 Open 2nd Peer Window to Test
+                  </button>
+                </div>
+
+                <div id="connect-feedback" class="feedback-banner hidden"></div>
+
+                <button type="submit" id="btn-connect-submit" class="btn-primary full-width btn-large">
+                  ⚡ Establish P2P Connection & Enter Lobby
+                </button>
+              </form>
+
+              <!-- Serverless Manual SDP Offer Generator for Strict NATs -->
+              <details class="nat-fallback-accordion">
+                <summary>🌐 Behind Strict NAT? Connect via Serverless STUN Offer Token</summary>
+                <div class="nat-fallback-body">
+                  <div class="fallback-step">
+                    <button type="button" id="btn-generate-offer-token" class="btn-secondary btn-small">
+                      1. Generate My STUN Offer Token
+                    </button>
+                    <input
+                      type="text"
+                      id="output-offer-token"
+                      class="text-input mono-input"
+                      placeholder="Click generate to gather STUN candidates..."
+                      readonly
+                    />
+                    <button type="button" id="btn-copy-offer-token" class="btn-ghost btn-small">Copy</button>
+                  </div>
+                  <div class="fallback-step">
+                    <input
+                      type="text"
+                      id="input-remote-answer-token"
+                      class="text-input mono-input"
+                      placeholder="2. Paste Peer's Answer Token here to finish connection..."
+                    />
+                    <button type="button" id="btn-finalize-answer-token" class="btn-primary btn-small">
+                      Complete Call
+                    </button>
+                  </div>
+                </div>
+              </details>
+            </div>
+          </section>
+        </div>
+      </main>
+
+      <!-- SCREEN 2: ACTIVE MEETING LOBBY (1-ON-1 CALL + SCREEN SHARE + PEN OVERLAY) -->
+      <main id="screen-lobby" class="screen-lobby hidden">
+        <!-- Top Floating Call Info Bar -->
+        <div class="lobby-top-bar">
+          <div class="call-peer-info">
+            <span class="live-dot"></span>
+            <strong id="lobby-peer-name">Connected Peer</strong>
+            <span id="lobby-connection-stats" class="stats-pill">P2P Direct (STUN)</span>
+            <span id="lobby-screen-status" class="screen-badge hidden">🖥️ Screen Sharing Active</span>
+          </div>
+
+          <div class="lobby-top-actions">
+            <button id="btn-popout-overlay" class="btn-small btn-glass" title="Open Transparent Desktop Annotation Overlay Window">
+              🪟 Pop-out Desktop Overlay
+            </button>
+          </div>
+        </div>
+
+        <!-- Main Stage: Remote Video / Shared Screen + Collaborative Drawing Canvas Overlay -->
+        <div id="stage-container" class="stage-container">
+          <div id="stage-viewport" class="stage-viewport">
+            <video id="remote-main-video" autoplay playsinline></video>
+
+            <!-- Placeholder shown if remote camera is off and no screen is shared -->
+            <div id="remote-video-placeholder" class="remote-placeholder hidden">
+              <div class="avatar-circle large" id="remote-avatar-initials">P2</div>
+              <p id="remote-placeholder-text">Remote Camera Off</p>
+            </div>
+
+            <!-- Interactive Collaborative Pen Drawing Canvas Overlaid on Shared Screen / Stage -->
+            <canvas id="stage-annotation-canvas" class="annotation-canvas"></canvas>
+          </div>
+
+          <!-- Floating Annotation Pen Toolbar (Visible when Pen Mode or Screen Share is active) -->
+          <div id="annotation-toolbar" class="annotation-toolbar hidden">
+            <div class="tool-group">
+              <span class="toolbar-title">✏️ Screen Draw</span>
+              <button class="tool-btn active" data-tool="pen" title="Smooth Pen">🖊️ Pen</button>
+              <button class="tool-btn" data-tool="highlighter" title="Translucent Highlighter">🖍️ Highlight</button>
+              <button class="tool-btn" data-tool="eraser" title="Eraser">🧹 Eraser</button>
+            </div>
+
+            <div class="tool-divider"></div>
+
+            <div class="color-group" id="color-palette">
+              <button class="color-swatch active" data-color="#FF3B30" style="background: #FF3B30" title="Red"></button>
+              <button class="color-swatch" data-color="#FFCC00" style="background: #FFCC00" title="Yellow"></button>
+              <button class="color-swatch" data-color="#34C759" style="background: #34C759" title="Neon Green"></button>
+              <button class="color-swatch" data-color="#00C7BE" style="background: #00C7BE" title="Cyan"></button>
+              <button class="color-swatch" data-color="#AF52DE" style="background: #AF52DE" title="Purple"></button>
+              <button class="color-swatch" data-color="#FFFFFF" style="background: #FFFFFF" title="White"></button>
+            </div>
+
+            <div class="tool-divider"></div>
+
+            <div class="size-group">
+              <label for="stroke-size-slider" class="size-label">Size</label>
+              <input type="range" id="stroke-size-slider" min="2" max="18" value="4" />
+            </div>
+
+            <div class="tool-divider"></div>
+
+            <button id="btn-clear-canvas" class="tool-btn danger-text" title="Clear All Drawings (Synced)">
+              🗑️ Clear
+            </button>
+          </div>
+
+          <!-- Draggable Picture-in-Picture (PiP) Local Camera Tile -->
+          <div id="pip-local-tile" class="pip-tile">
+            <video id="local-pip-video" autoplay playsinline muted></video>
+            <span class="pip-label">You</span>
+          </div>
+
+          <!-- Secondary Remote Camera PiP (Visible when Remote Peer is Screen Sharing) -->
+          <div id="pip-remote-cam-tile" class="pip-tile remote-cam-pip hidden">
+            <video id="remote-cam-pip-video" autoplay playsinline muted></video>
+            <span class="pip-label" id="pip-remote-label">Peer</span>
+          </div>
+        </div>
+
+        <!-- Bottom Floating Glassmorphic Control Dock -->
+        <div class="lobby-bottom-dock">
+          <button id="btn-lobby-mic" class="dock-btn active" title="Toggle Microphone">
+            <span class="dock-icon">🎙️</span>
+            <span class="dock-label" id="label-lobby-mic">Mute</span>
+          </button>
+
+          <button id="btn-lobby-cam" class="dock-btn active" title="Toggle Camera">
+            <span class="dock-icon">📹</span>
+            <span class="dock-label" id="label-lobby-cam">Camera</span>
+          </button>
+
+          <button id="btn-lobby-screen" class="dock-btn" title="Share Your Screen">
+            <span class="dock-icon">🖥️</span>
+            <span class="dock-label" id="label-lobby-screen">Share Screen</span>
+          </button>
+
+          <button id="btn-lobby-draw" class="dock-btn" title="Toggle Collaborative Pen Drawing Over Screen">
+            <span class="dock-icon">✏️</span>
+            <span class="dock-label" id="label-lobby-draw">Draw / Pen</span>
+          </button>
+
+          <div class="dock-divider"></div>
+
+          <button id="btn-lobby-leave" class="dock-btn btn-danger" title="End Call & Return to Join Screen">
+            <span class="dock-icon">📞</span>
+            <span class="dock-label">Leave</span>
+          </button>
+        </div>
+      </main>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
